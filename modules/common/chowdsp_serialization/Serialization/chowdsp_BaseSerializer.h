@@ -228,7 +228,7 @@ public:
         serialize (const T& point, SerialType<Serializer>& parent)
     {
         Serializer::addChildElement (parent, "x", (point.x));
-        Serializer::addChildElement (parent, "y"(point.y));
+        Serializer::addChildElement (parent, "y", (point.y));
         return parent;
     }
 
