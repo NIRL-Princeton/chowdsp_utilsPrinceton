@@ -58,6 +58,10 @@ float stringToPercentVal (const juce::String& s) { return s.getFloatValue() / 10
 
 juce::String gainValToString (float gainVal)
 {
+    if (gainVal < -99.f)
+    {
+        gainVal = -INFINITY;
+    }
     auto gainStr = juce::String (gainVal, 2, false);
     return gainStr + " dB";
 }
