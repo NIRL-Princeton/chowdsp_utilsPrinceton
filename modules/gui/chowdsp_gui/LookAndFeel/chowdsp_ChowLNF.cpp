@@ -28,8 +28,8 @@ void ChowLNF::drawRotarySlider (juce::Graphics& g, int x, int y, int width, int 
 
     const auto bounds = juce::Rectangle<int> (x, y, diameter, diameter).toFloat();
 
-    auto b = pointer->getBounds().toFloat();
-    pointer->setTransform (juce::AffineTransform::rotation (juce::MathConstants<float>::twoPi * ((sliderPos - 0.5f) * 300.0f / 360.0f),
+    auto b = pointer->getDrawableBounds().toFloat();
+    pointer->setDrawableTransform (juce::AffineTransform::rotation (juce::MathConstants<float>::twoPi * ((sliderPos - 0.5f) * 300.0f / 360.0f),
                                                             b.getCentreX(),
                                                             b.getCentreY()));
 
