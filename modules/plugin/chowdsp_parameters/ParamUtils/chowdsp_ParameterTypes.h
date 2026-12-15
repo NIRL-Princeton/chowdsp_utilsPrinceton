@@ -4,6 +4,7 @@
 #include <chowdsp_clap_extensions/chowdsp_clap_extensions.h>
 #endif
 #include <defs.h>
+#include <cmath>
 
 namespace chowdsp
 {
@@ -65,7 +66,39 @@ public:
      */
     void setParameterValue (float newValue) {
         AudioParameterFloat::operator= (newValue);
-        setFunc(_0to1value);
+    }
+
+    /** Prepares parameter smoothing for the audio thread. */
+    void prepareSmoother (double sampleRate)
+    {
+        if (! std::isfinite (sampleRate) || sampleRate <= 0.0)
+            return;
+
+        smoother.reset (sampleRate, 0.02);
+        smoother.setCurrentAndTargetValue (_0to1value.load (std::memory_order_relaxed));
+    }
+
+    /** Synchronizes the smoother and LEAF parameter handle with the current parameter value. */
+    void resetSmootherToCurrentValue()
+    {
+        const auto normalizedValue = convertTo0to1 (get());
+        _0to1value.store (normalizedValue, std::memory_order_relaxed);
+        _target0to1value.store (normalizedValue, std::memory_order_relaxed);
+        smoother.setCurrentAndTargetValue (normalizedValue);
+    }
+
+    /** Advances parameter smoothing by one audio tick. */
+    void processSmoother()
+    {
+        const auto target = _target0to1value.load (std::memory_order_relaxed);
+        if (! smoother.isSmoothing() && juce::approximatelyEqual (target, smoother.getCurrentValue()))
+            return;
+
+        smoother.setTargetValue (target);
+        const auto smoothedValue = smoother.getNextValue();
+        _0to1value.store (smoothedValue, std::memory_order_relaxed);
+        if (setFunc)
+            setFunc (smoothedValue);
     }
 
     /** Returns the default value for the parameter. */
@@ -105,7 +138,7 @@ public:
 //     }
     void valueChanged(float val) override
     {
-        _0to1value = convertTo0to1(val);
+        _target0to1value.store (convertTo0to1 (val), std::memory_order_relaxed);
     }
 private:
 //    float getValue() const override
@@ -114,6 +147,8 @@ private:
 //    }
 
     std::atomic<float> _0to1value;
+    std::atomic<float> _target0to1value;
+    juce::SmoothedValue<float, juce::ValueSmoothingTypes::Linear> smoother;
     const float unsnappedDefault;
     const juce::NormalisableRange<float> normalisableRange;
 

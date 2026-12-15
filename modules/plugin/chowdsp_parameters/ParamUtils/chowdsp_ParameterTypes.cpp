@@ -42,6 +42,8 @@ FloatParameter::FloatParameter (const ParameterID& parameterID,
       normalisableRange (valueRange)
 {
     _0to1value = convertTo0to1(defaultFloatValue);
+    _target0to1value.store (_0to1value.load (std::memory_order_relaxed), std::memory_order_relaxed);
+    smoother.reset (_0to1value.load (std::memory_order_relaxed));
     for (auto& ptr : voice_ptrs) {
         *ptr = &_0to1value;
     }
